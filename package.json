@@ -1,0 +1,12 @@
+{
+  "name": "hamasah-exam",
+  "private": true,
+  "scripts": {
+    "dev": "npm run dev --workspace frontend",
+    "build": "npm run build --workspace frontend",
+    "typecheck": "npm run typecheck --workspace frontend",
+    "test:backend": "cd backend && go test ./...",
+    "migrate": "cd backend && go run ./cmd/migrate"
+  },
+  "workspaces": ["frontend"]
+}

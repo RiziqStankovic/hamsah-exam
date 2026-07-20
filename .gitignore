@@ -1,0 +1,11 @@
+.env
+.env.local
+*.log
+.DS_Store
+node_modules/
+.next/
+coverage/
+bin/
+tmp/
+backend/uploads/*
+!backend/uploads/.gitkeep
