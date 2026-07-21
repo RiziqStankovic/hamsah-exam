@@ -11,6 +11,7 @@ type Store interface {
 	ListQuestions(context.Context, Filter) (Page, error)
 	UpdateQuestion(context.Context, string, QuestionInput, string, bool) (Question, error)
 	ArchiveQuestion(context.Context, string, string, bool) error
+	UnarchiveQuestion(context.Context, string, string, bool) error
 	DuplicateQuestion(context.Context, string, string, bool) (Question, error)
 	AuditLogs(context.Context, AuditFilter) ([]AuditLog, error)
 }

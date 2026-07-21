@@ -175,6 +175,25 @@ func (s *PostgresStore) ArchiveQuestion(ctx context.Context, id, actor string, a
 	}
 	return tx.Commit(ctx)
 }
+func (s *PostgresStore) UnarchiveQuestion(ctx context.Context, id, actor string, all bool) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	before, err := scanQuestion(tx.QueryRow(ctx, `SELECT `+questionColumns+` FROM questions WHERE id=$1 AND($3 OR created_by=$2)`, id, actor, all))
+	if err != nil {
+		return translatePG(err)
+	}
+	after, err := scanQuestion(tx.QueryRow(ctx, `UPDATE questions SET status='active',archived_at=NULL,updated_by=$2,updated_at=now()WHERE id=$1 AND($3 OR created_by=$2) RETURNING `+questionColumns, id, actor, all))
+	if err != nil {
+		return translatePG(err)
+	}
+	if err := insertAudit(ctx, tx, "question", id, "unarchive", actor, before, after); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
 func (s *PostgresStore) DuplicateQuestion(ctx context.Context, id, actor string, all bool) (Question, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {

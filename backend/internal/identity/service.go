@@ -205,6 +205,53 @@ func (s *Service) UpdateUserStatus(ctx context.Context, id, status string) (User
 	}
 	return user, nil
 }
+func (s *Service) ListTeachers(ctx context.Context, filter ParticipantFilter) (ParticipantPage, error) {
+	filter.Search = strings.TrimSpace(filter.Search)
+	if filter.Status != "" && filter.Status != "pending_verification" && filter.Status != "active" && filter.Status != "suspended" {
+		return ParticipantPage{}, fmt.Errorf("invalid status")
+	}
+	if filter.Limit < 1 || filter.Limit > 100 {
+		filter.Limit = 20
+	}
+	if filter.Offset < 0 {
+		filter.Offset = 0
+	}
+	return s.store.ListTeachers(ctx, filter)
+}
+func (s *Service) CreateTeacher(ctx context.Context, email, password, fullName, locale string) (User, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
+	fullName = strings.TrimSpace(fullName)
+	if _, err := mail.ParseAddress(email); err != nil {
+		return User{}, fmt.Errorf("invalid email")
+	}
+	if len(password) < 8 || len(password) > 72 {
+		return User{}, fmt.Errorf("password must contain 8 to 72 characters")
+	}
+	if len(fullName) < 2 || len(fullName) > 120 {
+		return User{}, fmt.Errorf("full name must contain 2 to 120 characters")
+	}
+	if locale != "ar" && locale != "en" && locale != "id" {
+		locale = "id"
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return User{}, err
+	}
+	return s.store.CreateTeacher(ctx, email, string(hash), fullName, locale)
+}
+func (s *Service) UpdateTeacherStatus(ctx context.Context, id, status string) (User, error) {
+	if status != "pending_verification" && status != "active" && status != "suspended" {
+		return User{}, fmt.Errorf("invalid status")
+	}
+	user, err := s.store.UpdateTeacherStatus(ctx, id, status)
+	if err != nil {
+		return User{}, err
+	}
+	if status != "active" {
+		_ = s.store.RevokeAllUserTokens(ctx, id)
+	}
+	return user, nil
+}
 
 func (s *Service) AdminStats(ctx context.Context) (AdminStats, error) { return s.store.AdminStats(ctx) }
 func (s *Service) RunningAttempts(ctx context.Context, limit int) ([]RunningAttempt, error) {

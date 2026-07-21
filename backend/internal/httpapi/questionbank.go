@@ -126,6 +126,18 @@ func (h *QuestionBankHandler) ArchiveQuestion(c *gin.Context) {
 	}
 	c.Status(http.StatusNoContent)
 }
+func (h *QuestionBankHandler) UnarchiveQuestion(c *gin.Context) {
+	if !validID(c.Param("id")) {
+		problem(c, http.StatusBadRequest, "invalid_id", "Invalid identifier.")
+		return
+	}
+	claims := mustClaims(c)
+	if err := h.service.UnarchiveQuestion(c, c.Param("id"), claims.UserID, canManageAll(claims.Role)); err != nil {
+		questionBankError(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
 func (h *QuestionBankHandler) DuplicateQuestion(c *gin.Context) {
 	if !validID(c.Param("id")) {
 		problem(c, http.StatusBadRequest, "invalid_id", "Invalid identifier.")

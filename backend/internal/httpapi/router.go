@@ -20,6 +20,7 @@ type Dependencies struct {
 	Exams         *ExamHandler
 	Engine        *ExamEngineHandler
 	Participants  *ParticipantHandler
+	Teachers      *TeacherHandler
 	Media         gin.HandlerFunc
 	UploadDir     string
 }
@@ -61,7 +62,7 @@ func NewRouter(deps Dependencies) *gin.Engine {
 		auth.POST("/refresh", deps.Auth.Refresh)
 		auth.POST("/logout", deps.Auth.Logout)
 		auth.GET("/me", deps.Auth.RequireAuth(), deps.Auth.Me)
-		admin := v1.Group("/admin", deps.Auth.RequireAuth(), deps.Auth.RequireRoles(identity.RoleSuperAdmin, identity.RoleAdmin, identity.RoleProctor))
+		admin := v1.Group("/admin", deps.Auth.RequireAuth(), deps.Auth.RequireRoles(identity.RoleSuperAdmin, identity.RoleAdmin, identity.RoleProctor, identity.RoleTeacher))
 		admin.GET("/access-check", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"allowed": true}) })
 		if deps.Participants != nil {
 			admin.GET("/stats", deps.Participants.Stats)
@@ -70,6 +71,12 @@ func NewRouter(deps Dependencies) *gin.Engine {
 			admin.GET("/participants", deps.Participants.List)
 			admin.GET("/participants/:id", deps.Participants.Get)
 			admin.PATCH("/participants/:id/status", deps.Participants.UpdateStatus)
+		}
+		if deps.Teachers != nil {
+			teacherAdmin := admin.Group("/teachers", deps.Auth.RequireRoles(identity.RoleSuperAdmin, identity.RoleAdmin))
+			teacherAdmin.GET("", deps.Teachers.List)
+			teacherAdmin.POST("", deps.Teachers.Create)
+			teacherAdmin.PATCH("/:id/status", deps.Teachers.UpdateStatus)
 		}
 		if deps.QuestionBank != nil {
 			bank := v1.Group("/question-bank", deps.Auth.RequireAuth(), deps.Auth.RequireRoles(identity.RoleSuperAdmin, identity.RoleAdmin, identity.RoleTeacher))
@@ -81,6 +88,7 @@ func NewRouter(deps Dependencies) *gin.Engine {
 			bank.GET("/questions/:id", deps.QuestionBank.GetQuestion)
 			bank.PUT("/questions/:id", deps.QuestionBank.UpdateQuestion)
 			bank.DELETE("/questions/:id", deps.QuestionBank.ArchiveQuestion)
+			bank.POST("/questions/:id/unarchive", deps.QuestionBank.UnarchiveQuestion)
 			bank.POST("/questions/:id/duplicate", deps.QuestionBank.DuplicateQuestion)
 			bank.GET("/audit-logs", deps.QuestionBank.ListAuditLogs)
 			bank.POST("/imports/preview", deps.QuestionBank.ImportPreview)

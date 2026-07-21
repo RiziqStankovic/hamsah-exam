@@ -65,6 +65,7 @@ func main() {
 	var examHandler *httpapi.ExamHandler
 	var engineHandler *httpapi.ExamEngineHandler
 	var participantHandler *httpapi.ParticipantHandler
+	var teacherHandler *httpapi.TeacherHandler
 	if pool != nil {
 		tokens := identity.NewTokenManager(cfg.JWTSecret, cfg.AccessTokenTTL, cfg.RefreshTokenTTL)
 		var delivery identity.OTPDelivery
@@ -74,12 +75,13 @@ func main() {
 		service := identity.NewService(identity.NewPostgresStore(pool), otpStore, tokens, delivery, cfg.OTPTTL, cfg.OTPMaxAttempts)
 		authHandler = httpapi.NewAuthHandler(service, tokens, cfg.AppEnv != "production" && cfg.ExposeDevOTP)
 		participantHandler = httpapi.NewParticipantHandler(service)
+		teacherHandler = httpapi.NewTeacherHandler(service)
 		questionBankHandler = httpapi.NewQuestionBankHandler(questionbank.NewService(questionbank.NewPostgresStore(pool)))
 		examHandler = httpapi.NewExamHandler(exambuilder.NewService(exambuilder.NewPostgresStore(pool)))
 		engineHandler = httpapi.NewExamEngineHandler(examengine.NewService(examengine.NewPostgresStore(pool)))
 	}
 	mediaHandler := media.NewHandler(cfg.UploadDir, cfg.MaxUploadBytes)
-	router := httpapi.NewRouter(httpapi.Dependencies{Environment: cfg.AppEnv, FrontendURL: cfg.FrontendURL, PostgresReady: pool != nil, RedisReady: redisReady, Auth: authHandler, QuestionBank: questionBankHandler, Exams: examHandler, Engine: engineHandler, Participants: participantHandler, Media: mediaHandler.Upload, UploadDir: cfg.UploadDir})
+	router := httpapi.NewRouter(httpapi.Dependencies{Environment: cfg.AppEnv, FrontendURL: cfg.FrontendURL, PostgresReady: pool != nil, RedisReady: redisReady, Auth: authHandler, QuestionBank: questionBankHandler, Exams: examHandler, Engine: engineHandler, Participants: participantHandler, Teachers: teacherHandler, Media: mediaHandler.Upload, UploadDir: cfg.UploadDir})
 	server := &http.Server{Addr: cfg.HTTPAddr, Handler: router, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 90 * time.Second}
 	go func() {
 		slog.Info("API listening", "address", cfg.HTTPAddr)

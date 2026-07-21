@@ -19,6 +19,7 @@ export const questionBank={
   updateQuestion:(id:string,body:QuestionInput)=>apiFetch<Question>(`/question-bank/questions/${id}`,{method:"PUT",body:JSON.stringify(body)}),
   upload:(file:File)=>{const body=new FormData();body.append("file",file);return apiFetch<{url:string;filename:string;size:number}>("/media/upload",{method:"POST",body})},
   archive:(id:string)=>apiFetch<void>(`/question-bank/questions/${id}`,{method:"DELETE"}),
+  unarchive:(id:string)=>apiFetch<void>(`/question-bank/questions/${id}/unarchive`,{method:"POST"}),
   duplicate:(id:string)=>apiFetch<Question>(`/question-bank/questions/${id}/duplicate`,{method:"POST"}),
   auditLogs:(query="")=>apiFetch<{items:AuditLog[]}>(`/question-bank/audit-logs${query}`),
   importPreview:(file:File)=>{const body=new FormData();body.append("file",file);return apiFetch<ImportPreview>("/question-bank/imports/preview",{method:"POST",body})},

@@ -70,6 +70,9 @@ func (s *Service) UpdateQuestion(ctx context.Context, id string, input QuestionI
 func (s *Service) ArchiveQuestion(ctx context.Context, id, actor string, all bool) error {
 	return s.store.ArchiveQuestion(ctx, id, actor, all)
 }
+func (s *Service) UnarchiveQuestion(ctx context.Context, id, actor string, all bool) error {
+	return s.store.UnarchiveQuestion(ctx, id, actor, all)
+}
 func (s *Service) DuplicateQuestion(ctx context.Context, id, actor string, all bool) (Question, error) {
 	return s.store.DuplicateQuestion(ctx, id, actor, all)
 }

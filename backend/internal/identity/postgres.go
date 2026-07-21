@@ -67,7 +67,35 @@ func (s *PostgresStore) ParticipantByID(ctx context.Context, id string) (Partici
 }
 
 func (s *PostgresStore) UpdateUserStatus(ctx context.Context, id, status string) (User, error) {
-	return scanUser(s.pool.QueryRow(ctx, `UPDATE users SET status=$2, email_verified_at=CASE WHEN $2='active' THEN COALESCE(email_verified_at,now()) ELSE email_verified_at END, updated_at=now() WHERE id=$1 AND role='participant' RETURNING `+userColumns, id, status))
+	return scanUser(s.pool.QueryRow(ctx, `UPDATE users SET status=$2::user_status, email_verified_at=CASE WHEN $2::user_status='active' THEN COALESCE(email_verified_at,now()) ELSE email_verified_at END, updated_at=now() WHERE id=$1 AND role='participant' RETURNING `+userColumns, id, status))
+}
+
+func (s *PostgresStore) ListTeachers(ctx context.Context, filter ParticipantFilter) (ParticipantPage, error) {
+	rows, err := s.pool.Query(ctx, `SELECT `+userColumns+`,(SELECT count(*) FROM exams e WHERE e.created_by=u.id)::int,(SELECT count(*) FROM questions q WHERE q.created_by=u.id)::int,NULL::timestamptz,count(*)OVER() FROM users u WHERE u.role='teacher' AND($1='' OR u.full_name ILIKE '%'||$1||'%' OR u.email ILIKE '%'||$1||'%') AND($2='' OR u.status::text=$2) ORDER BY u.created_at DESC LIMIT $3 OFFSET $4`, filter.Search, filter.Status, filter.Limit, filter.Offset)
+	if err != nil {
+		return ParticipantPage{}, err
+	}
+	defer rows.Close()
+	page := ParticipantPage{Items: []ParticipantSummary{}, Limit: filter.Limit, Offset: filter.Offset}
+	for rows.Next() {
+		var item ParticipantSummary
+		if err := rows.Scan(&item.ID, &item.Email, &item.PasswordHash, &item.FullName, &item.Role, &item.Status, &item.PreferredLocale, &item.EmailVerifiedAt, &item.CreatedAt, &item.EnrollmentCount, &item.AttemptCount, &item.LastAttemptAt, &page.Total); err != nil {
+			return page, err
+		}
+		page.Items = append(page.Items, item)
+	}
+	return page, rows.Err()
+}
+func (s *PostgresStore) CreateTeacher(ctx context.Context, email, passwordHash, fullName, locale string) (User, error) {
+	user, err := scanUser(s.pool.QueryRow(ctx, `INSERT INTO users (email,password_hash,full_name,preferred_locale,role,status,email_verified_at) VALUES ($1,$2,$3,$4,'teacher','active',now()) RETURNING `+userColumns, email, passwordHash, fullName, locale))
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		return User{}, ErrEmailExists
+	}
+	return user, err
+}
+func (s *PostgresStore) UpdateTeacherStatus(ctx context.Context, id, status string) (User, error) {
+	return scanUser(s.pool.QueryRow(ctx, `UPDATE users SET status=$2::user_status, email_verified_at=CASE WHEN $2::user_status='active' THEN COALESCE(email_verified_at,now()) ELSE email_verified_at END, updated_at=now() WHERE id=$1 AND role='teacher' RETURNING `+userColumns, id, status))
 }
 func (s *PostgresStore) VerifyEmail(ctx context.Context, id string) (User, error) {
 	return scanUser(s.pool.QueryRow(ctx, `UPDATE users SET status='active', email_verified_at=COALESCE(email_verified_at,now()), updated_at=now() WHERE id=$1 RETURNING `+userColumns, id))
