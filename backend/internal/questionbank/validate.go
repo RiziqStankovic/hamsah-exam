@@ -45,7 +45,7 @@ func ValidateQuestion(input QuestionInput) error {
 		return errors.New("invalid difficulty")
 	}
 	if input.StemImageURL != "" {
-		if parsed, err := url.ParseRequestURI(input.StemImageURL); err != nil || parsed.Scheme == "" {
+		if !validMediaURL(input.StemImageURL) {
 			return errors.New("invalid stem_image_url")
 		}
 	}
@@ -107,6 +107,13 @@ func ValidateQuestion(input QuestionInput) error {
 		return errors.New("invalid question type")
 	}
 	return nil
+}
+func validMediaURL(value string) bool {
+	parsed, err := url.ParseRequestURI(value)
+	if err != nil {
+		return false
+	}
+	return parsed.Scheme == "http" || parsed.Scheme == "https" || strings.HasPrefix(value, "/media/")
 }
 func correctCount(options []Option) int {
 	count := 0

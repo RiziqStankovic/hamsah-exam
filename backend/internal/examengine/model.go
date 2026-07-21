@@ -34,6 +34,10 @@ type CatalogExam struct {
 	CanStart           bool       `json:"can_start"`
 	StartBlockedReason string     `json:"start_blocked_reason,omitempty"`
 	AttemptID          *string    `json:"attempt_id,omitempty"`
+	AttemptStatus      *string    `json:"attempt_status,omitempty"`
+	AttemptScore       *float64   `json:"attempt_score,omitempty"`
+	AttemptPassed      *bool      `json:"attempt_passed,omitempty"`
+	AttemptCount       int        `json:"attempt_count"`
 }
 
 type Attempt struct {
@@ -46,6 +50,22 @@ type Attempt struct {
 	Score       *float64   `json:"score,omitempty"`
 	Passed      *bool      `json:"passed,omitempty"`
 	ServerTime  time.Time  `json:"server_time"`
+}
+
+type AttemptHistory struct {
+	ID              string     `json:"id"`
+	ExamID          string     `json:"exam_id"`
+	TitleAR         string     `json:"title_ar"`
+	TitleEN         string     `json:"title_en"`
+	TitleID         string     `json:"title_id"`
+	Status          Status     `json:"status"`
+	StartedAt       time.Time  `json:"started_at"`
+	EndsAt          time.Time  `json:"ends_at"`
+	SubmittedAt     *time.Time `json:"submitted_at,omitempty"`
+	Score           *float64   `json:"score,omitempty"`
+	Passed          *bool      `json:"passed,omitempty"`
+	AttemptNumber   int        `json:"attempt_number"`
+	DurationMinutes int        `json:"duration_minutes"`
 }
 
 type AttemptQuestion struct {

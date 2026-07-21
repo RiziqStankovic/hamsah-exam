@@ -25,9 +25,13 @@ func NewService(store Store, otps OTPStore, tokens *TokenManager, delivery OTPDe
 	return &Service{store: store, otps: otps, tokens: tokens, delivery: delivery, otpTTL: otpTTL, otpMaxAttempts: otpMaxAttempts}
 }
 
-func (s *Service) Register(ctx context.Context, email, password, fullName, locale string) (User, string, error) {
+func (s *Service) Register(ctx context.Context, email, password, fullName, locale string, profile RegistrationProfile) (User, string, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	fullName = strings.TrimSpace(fullName)
+	profile.PhoneNumber = strings.TrimSpace(profile.PhoneNumber)
+	profile.Gender = strings.TrimSpace(profile.Gender)
+	profile.BirthDate = strings.TrimSpace(profile.BirthDate)
+	profile.Address = strings.TrimSpace(profile.Address)
 	if _, err := mail.ParseAddress(email); err != nil {
 		return User{}, "", fmt.Errorf("invalid email")
 	}
@@ -37,6 +41,18 @@ func (s *Service) Register(ctx context.Context, email, password, fullName, local
 	if len(fullName) < 2 || len(fullName) > 120 {
 		return User{}, "", fmt.Errorf("full name must contain 2 to 120 characters")
 	}
+	if profile.PhoneNumber == "" {
+		return User{}, "", fmt.Errorf("phone number is required")
+	}
+	if profile.Gender != "male" && profile.Gender != "female" {
+		return User{}, "", fmt.Errorf("gender is required")
+	}
+	if _, err := time.Parse("2006-01-02", profile.BirthDate); err != nil {
+		return User{}, "", fmt.Errorf("birth date is required")
+	}
+	if len(profile.Address) < 5 || len(profile.Address) > 500 {
+		return User{}, "", fmt.Errorf("address must contain 5 to 500 characters")
+	}
 	if locale != "ar" && locale != "en" && locale != "id" {
 		locale = "ar"
 	}
@@ -44,7 +60,7 @@ func (s *Service) Register(ctx context.Context, email, password, fullName, local
 	if err != nil {
 		return User{}, "", err
 	}
-	user, err := s.store.CreateUser(ctx, email, string(hash), fullName, locale)
+	user, err := s.store.CreateUser(ctx, email, string(hash), fullName, locale, profile)
 	if err != nil {
 		return User{}, "", err
 	}
@@ -259,6 +275,9 @@ func (s *Service) RunningAttempts(ctx context.Context, limit int) ([]RunningAtte
 		limit = 20
 	}
 	return s.store.RunningAttempts(ctx, limit)
+}
+func (s *Service) ExamReports(ctx context.Context, viewerID string, viewerRole Role) ([]ExamReportRow, error) {
+	return s.store.ExamReports(ctx, viewerID, viewerRole)
 }
 
 func (s *Service) newSession(ctx context.Context, user User, userAgent, ip string) (Session, error) {

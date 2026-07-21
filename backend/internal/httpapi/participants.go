@@ -34,6 +34,15 @@ func (h *ParticipantHandler) RunningAttempts(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"items": items})
 }
+func (h *ParticipantHandler) ExamReports(c *gin.Context) {
+	claims := mustClaims(c)
+	items, err := h.service.ExamReports(c, claims.UserID, claims.Role)
+	if err != nil {
+		participantError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"items": items})
+}
 func (h *ParticipantHandler) Settings(c *gin.Context) {
 	c.JSON(http.StatusOK, identity.SettingsSummary{AppName: "Hamasah Exam", Storage: "Local storage", PaymentMode: "Simulasi local", AutoMigrate: true, UploadEnabled: true})
 }

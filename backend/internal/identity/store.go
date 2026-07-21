@@ -18,8 +18,15 @@ var (
 	ErrOTPRateLimited      = errors.New("otp request rate limited")
 )
 
+type RegistrationProfile struct {
+	PhoneNumber string
+	Gender      string
+	BirthDate   string
+	Address     string
+}
+
 type Store interface {
-	CreateUser(ctx context.Context, email, passwordHash, fullName, locale string) (User, error)
+	CreateUser(ctx context.Context, email, passwordHash, fullName, locale string, profile RegistrationProfile) (User, error)
 	UserByEmail(ctx context.Context, email string) (User, error)
 	UserByID(ctx context.Context, id string) (User, error)
 	ListParticipants(ctx context.Context, filter ParticipantFilter) (ParticipantPage, error)
@@ -30,6 +37,7 @@ type Store interface {
 	UpdateTeacherStatus(ctx context.Context, id, status string) (User, error)
 	AdminStats(ctx context.Context) (AdminStats, error)
 	RunningAttempts(ctx context.Context, limit int) ([]RunningAttempt, error)
+	ExamReports(ctx context.Context, viewerID string, viewerRole Role) ([]ExamReportRow, error)
 	VerifyEmail(ctx context.Context, id string) (User, error)
 	UpdatePassword(ctx context.Context, id, passwordHash string) error
 	CreateRefreshToken(ctx context.Context, id, userID, tokenHash string, expiresAt time.Time, userAgent, ip string) error

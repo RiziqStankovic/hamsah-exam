@@ -37,6 +37,14 @@ func (h *ExamEngineHandler) Catalog(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, page)
 }
+func (h *ExamEngineHandler) History(c *gin.Context) {
+	items, err := h.service.History(c, mustClaims(c).UserID)
+	if err != nil {
+		engineError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"items": items})
+}
 func (h *ExamEngineHandler) Enroll(c *gin.Context) {
 	exam, err := h.service.Enroll(c, c.Param("id"), mustClaims(c).UserID)
 	if err != nil {

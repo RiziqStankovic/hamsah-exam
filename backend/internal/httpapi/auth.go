@@ -22,16 +22,20 @@ func NewAuthHandler(service *identity.Service, tokens *identity.TokenManager, ex
 
 func (h *AuthHandler) Register(c *gin.Context) {
 	var body struct {
-		Email    string `json:"email" binding:"required"`
-		Password string `json:"password" binding:"required"`
-		FullName string `json:"full_name" binding:"required"`
-		Locale   string `json:"locale"`
+		Email       string `json:"email" binding:"required"`
+		Password    string `json:"password" binding:"required"`
+		FullName    string `json:"full_name" binding:"required"`
+		Locale      string `json:"locale"`
+		PhoneNumber string `json:"phone_number" binding:"required"`
+		Gender      string `json:"gender" binding:"required"`
+		BirthDate   string `json:"birth_date" binding:"required"`
+		Address     string `json:"address" binding:"required"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
 		problem(c, http.StatusBadRequest, "invalid_request", "Data registrasi tidak lengkap.")
 		return
 	}
-	user, otp, err := h.service.Register(c, body.Email, body.Password, body.FullName, body.Locale)
+	user, otp, err := h.service.Register(c, body.Email, body.Password, body.FullName, body.Locale, identity.RegistrationProfile{PhoneNumber: body.PhoneNumber, Gender: body.Gender, BirthDate: body.BirthDate, Address: body.Address})
 	if err != nil {
 		handleAuthError(c, err)
 		return

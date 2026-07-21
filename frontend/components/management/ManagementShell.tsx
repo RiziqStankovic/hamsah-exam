@@ -2,8 +2,9 @@
 import{useEffect,useState}from"react";
 import Link from"next/link";
 import{usePathname,useRouter}from"next/navigation";
-import{AcademicCapIcon,ArrowRightStartOnRectangleIcon,ChartBarIcon,ChevronLeftIcon,ChevronRightIcon,ClipboardDocumentCheckIcon,Cog6ToothIcon,HomeIcon,RectangleStackIcon,UserGroupIcon,UsersIcon}from"@heroicons/react/24/outline";
+import{AcademicCapIcon,ArrowRightStartOnRectangleIcon,ChartBarIcon,ChevronLeftIcon,ChevronRightIcon,ClipboardDocumentCheckIcon,Cog6ToothIcon,DocumentChartBarIcon,HomeIcon,RectangleStackIcon,UserGroupIcon,UsersIcon}from"@heroicons/react/24/outline";
 import{LanguageSwitcher}from"@/components/i18n/LanguageSwitcher";
+import{SidebarProfile}from"@/components/profile/SidebarProfile";
 import{useLocale}from"@/components/i18n/LocaleProvider";
 import{authRequest,clearSession,getSession,Session}from"@/lib/auth-api";
 
@@ -24,17 +25,19 @@ export function ManagementShell({children}:Props){
     {href:"/admin/teachers",label:t("teachers"),icon:UserGroupIcon,enabled:!teacher,visible:!teacher},
     {href:"/admin/participants",label:t("participants"),icon:UsersIcon,enabled:true,visible:true},
     {href:"/admin/monitoring",label:t("monitoring"),icon:ChartBarIcon,enabled:true,visible:true},
+    {href:"/admin/reports",label:"Report Ujian",icon:DocumentChartBarIcon,enabled:true,visible:true},
     {href:"/admin/settings",label:t("settings"),icon:Cog6ToothIcon,enabled:!teacher,visible:true}
   ].filter(item=>item.visible);
   return <main className="min-h-screen bg-brand-paper text-brand-navy">
     <aside className={`fixed inset-y-0 hidden border-e border-slate-200 bg-white transition-all duration-200 lg:block ${collapsed?"w-20":"w-72"}`}>
       <div className={`flex h-16 items-center border-b border-slate-200 px-4 ${collapsed?"justify-center":"justify-between gap-3"}`}>
-        <Link className={`flex min-w-0 items-center gap-3 font-black ${collapsed?"justify-center":""}`} href="/admin" title="Hamasah Exam">
+        <Link className={`flex min-w-0 items-center gap-3 font-black ${collapsed?"justify-center":""}`} href="/" title="Hamasah Exam">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brand-sky"><AcademicCapIcon className="h-6 w-6"/></span>
           {!collapsed&&<span className="truncate">Hamasah Exam</span>}
         </Link>
         {!collapsed&&<button aria-label="Collapse sidebar" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100" onClick={()=>setCollapsed(true)} type="button"><ChevronLeftIcon className="h-5 w-5 rtl:rotate-180"/></button>}
       </div>
+      <SidebarProfile collapsed={collapsed} user={session.user}/>
       <nav className="space-y-1 p-3">
         {collapsed&&<button aria-label="Extend sidebar" className="mb-2 grid h-10 w-full place-items-center rounded-lg text-slate-500 hover:bg-slate-100" onClick={()=>setCollapsed(false)} type="button"><ChevronRightIcon className="h-5 w-5 rtl:rotate-180"/></button>}
         {items.map(item=><NavEntry collapsed={collapsed} item={item} key={item.href} pathname={pathname} soon={t("comingSoon")}/>) }
@@ -43,8 +46,8 @@ export function ManagementShell({children}:Props){
     <div className={`transition-all duration-200 ${collapsed?"lg:ps-20":"lg:ps-72"}`}>
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:px-8">
         <div className="flex items-center justify-between gap-4">
-          <Link className="flex items-center gap-3 font-black lg:hidden" href="/admin"><span className="grid h-9 w-9 place-items-center rounded-lg bg-brand-sky"><AcademicCapIcon className="h-5 w-5"/></span>Hamasah Exam</Link>
-          <div className="hidden min-w-0 lg:block"><p className="truncate text-sm font-bold text-slate-400">{session.user.email}</p><p className="truncate text-sm font-black capitalize">{session.user.role.replace("_"," ")}</p></div>
+          <Link className="flex items-center gap-3 font-black lg:hidden" href="/"><span className="grid h-9 w-9 place-items-center rounded-lg bg-brand-sky"><AcademicCapIcon className="h-5 w-5"/></span>Hamasah Exam</Link>
+          <div className="hidden min-w-0 lg:block"><p className="truncate text-sm font-bold text-slate-400">{session.user.full_name}</p><p className="truncate text-sm font-black capitalize">{session.user.role.replace("_"," ")}</p></div>
           <div className="flex items-center gap-3"><LanguageSwitcher/><button aria-label={t("logout")} className="grid h-10 w-10 place-items-center rounded-lg text-slate-500 hover:bg-slate-100" onClick={logout} title={t("logout")}><ArrowRightStartOnRectangleIcon className="h-5 w-5 rtl:rotate-180"/></button></div>
         </div>
       </header>

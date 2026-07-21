@@ -67,6 +67,7 @@ func NewRouter(deps Dependencies) *gin.Engine {
 		if deps.Participants != nil {
 			admin.GET("/stats", deps.Participants.Stats)
 			admin.GET("/monitoring/running-attempts", deps.Participants.RunningAttempts)
+			admin.GET("/reports/exam-attempts", deps.Participants.ExamReports)
 			admin.GET("/settings", deps.Participants.Settings)
 			admin.GET("/participants", deps.Participants.List)
 			admin.GET("/participants/:id", deps.Participants.Get)
@@ -108,6 +109,7 @@ func NewRouter(deps Dependencies) *gin.Engine {
 		if deps.Engine != nil {
 			portal := v1.Group("/portal", deps.Auth.RequireAuth(), deps.Auth.RequireRoles(identity.RoleParticipant))
 			portal.GET("/exams", deps.Engine.Catalog)
+			portal.GET("/history", deps.Engine.History)
 			portal.POST("/exams/:id/enroll", deps.Engine.Enroll)
 			portal.POST("/exams/:id/start", deps.Engine.Start)
 			portal.GET("/attempts/:id", deps.Engine.GetAttempt)

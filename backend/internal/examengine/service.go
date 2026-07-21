@@ -10,6 +10,7 @@ type Store interface {
 	GetAttempt(context.Context, string, string) (AttemptDetail, error)
 	SaveAnswers(context.Context, string, string, []byte) error
 	Submit(context.Context, string, string) (Attempt, error)
+	History(context.Context, string) ([]AttemptHistory, error)
 }
 
 type Service struct{ store Store }
@@ -50,4 +51,7 @@ func (s *Service) SaveAnswers(ctx context.Context, id, user string, answers []by
 }
 func (s *Service) Submit(ctx context.Context, id, user string) (Attempt, error) {
 	return s.store.Submit(ctx, id, user)
+}
+func (s *Service) History(ctx context.Context, user string) ([]AttemptHistory, error) {
+	return s.store.History(ctx, user)
 }

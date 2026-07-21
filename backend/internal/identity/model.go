@@ -19,6 +19,10 @@ type User struct {
 	Role            Role       `json:"role"`
 	Status          string     `json:"status"`
 	PreferredLocale string     `json:"preferred_locale"`
+	PhoneNumber     string     `json:"phone_number,omitempty"`
+	Gender          string     `json:"gender,omitempty"`
+	BirthDate       *time.Time `json:"birth_date,omitempty"`
+	Address         string     `json:"address,omitempty"`
 	EmailVerifiedAt *time.Time `json:"email_verified_at,omitempty"`
 	CreatedAt       time.Time  `json:"created_at"`
 	PasswordHash    string     `json:"-"`

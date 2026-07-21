@@ -2,6 +2,7 @@ package identity
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"time"
 
@@ -14,19 +15,23 @@ type PostgresStore struct{ pool *pgxpool.Pool }
 
 func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore { return &PostgresStore{pool: pool} }
 
-const userColumns = `id::text, email, password_hash, full_name, role::text, status::text, preferred_locale, email_verified_at, created_at`
+const userColumns = `id::text, email, password_hash, full_name, role::text, status::text, preferred_locale, COALESCE(phone_number,''), COALESCE(gender,''), birth_date, COALESCE(address,''), email_verified_at, created_at`
 
 func scanUser(row pgx.Row) (User, error) {
 	var user User
-	err := row.Scan(&user.ID, &user.Email, &user.PasswordHash, &user.FullName, &user.Role, &user.Status, &user.PreferredLocale, &user.EmailVerifiedAt, &user.CreatedAt)
+	var birthDate sql.NullTime
+	err := row.Scan(&user.ID, &user.Email, &user.PasswordHash, &user.FullName, &user.Role, &user.Status, &user.PreferredLocale, &user.PhoneNumber, &user.Gender, &birthDate, &user.Address, &user.EmailVerifiedAt, &user.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return User{}, ErrNotFound
+	}
+	if birthDate.Valid {
+		user.BirthDate = &birthDate.Time
 	}
 	return user, err
 }
 
-func (s *PostgresStore) CreateUser(ctx context.Context, email, passwordHash, fullName, locale string) (User, error) {
-	user, err := scanUser(s.pool.QueryRow(ctx, `INSERT INTO users (email,password_hash,full_name,preferred_locale) VALUES ($1,$2,$3,$4) RETURNING `+userColumns, email, passwordHash, fullName, locale))
+func (s *PostgresStore) CreateUser(ctx context.Context, email, passwordHash, fullName, locale string, profile RegistrationProfile) (User, error) {
+	user, err := scanUser(s.pool.QueryRow(ctx, `INSERT INTO users (email,password_hash,full_name,preferred_locale,phone_number,gender,birth_date,address) VALUES ($1,$2,$3,$4,NULLIF($5,''),NULLIF($6,''),NULLIF($7,'')::date,NULLIF($8,'')) RETURNING `+userColumns, email, passwordHash, fullName, locale, profile.PhoneNumber, profile.Gender, profile.BirthDate, profile.Address))
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 		return User{}, ErrEmailExists

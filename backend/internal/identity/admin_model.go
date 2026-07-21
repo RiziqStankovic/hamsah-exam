@@ -25,6 +25,26 @@ type RunningAttempt struct {
 	EndsAt           string `json:"ends_at"`
 }
 
+type ExamReportRow struct {
+	AttemptID        string   `json:"attempt_id"`
+	ExamID           string   `json:"exam_id"`
+	ExamTitle        string   `json:"exam_title"`
+	ParticipantID    string   `json:"participant_id"`
+	ParticipantName  string   `json:"participant_name"`
+	ParticipantEmail string   `json:"participant_email"`
+	AttemptNumber    int      `json:"attempt_number"`
+	Status           string   `json:"status"`
+	StartedAt        string   `json:"started_at"`
+	EndsAt           string   `json:"ends_at"`
+	SubmittedAt      *string  `json:"submitted_at,omitempty"`
+	Score            *float64 `json:"score,omitempty"`
+	Passed           *bool    `json:"passed,omitempty"`
+	PaymentStatus    string   `json:"payment_status"`
+	AmountCents      int64    `json:"amount_cents"`
+	CreatedByID      string   `json:"created_by_id"`
+	CreatedByName    string   `json:"created_by_name"`
+}
+
 type SettingsSummary struct {
 	AppName       string `json:"app_name"`
 	Storage       string `json:"storage"`
