@@ -5,20 +5,20 @@ import "context"
 func (s *PostgresStore) AdminStats(ctx context.Context) (AdminStats, error) {
 	var x AdminStats
 	err := s.pool.QueryRow(ctx, `SELECT
-	(SELECT count(*) FROM users WHERE role='participant'),
-	(SELECT count(*) FROM users WHERE role='participant' AND status='active'),
-	(SELECT count(*) FROM users WHERE role='participant' AND status='pending_verification'),
-	(SELECT count(*) FROM users WHERE role='participant' AND status='suspended'),
-	(SELECT count(DISTINCT participant_id) FROM exam_enrollments WHERE status='active'),
-	(SELECT count(*) FROM users u WHERE u.role='participant' AND NOT EXISTS(SELECT 1 FROM exam_enrollments e WHERE e.participant_id=u.id AND e.status='active')),
-	(SELECT count(*) FROM exam_enrollments WHERE status='active'),
-	(SELECT count(*) FROM exams WHERE status='published'),
-	(SELECT count(*) FROM exam_attempts WHERE status='in_progress'),
-	(SELECT count(*) FROM exam_attempts WHERE status='submitted'),
-	(SELECT count(*) FROM exam_attempts WHERE passed IS TRUE),
-	(SELECT count(*) FROM exam_attempts WHERE passed IS FALSE),
-	(SELECT count(DISTINCT participant_id) FROM (SELECT participant_id,exam_id,count(*) FROM exam_attempts GROUP BY participant_id,exam_id HAVING count(*)>1) remedial),
-	(SELECT count(*) FROM exam_enrollments en WHERE en.payment_status='pending' AND EXISTS(SELECT 1 FROM exam_attempts a WHERE a.exam_id=en.exam_id AND a.participant_id=en.participant_id AND a.status='submitted' AND a.passed IS FALSE AND en.activated_at<=a.submitted_at)))`).Scan(&x.TotalParticipants, &x.ActiveParticipants, &x.PendingParticipants, &x.SuspendedParticipants, &x.EnrolledParticipants, &x.NotEnrolledParticipants, &x.ActiveEnrollments, &x.PublishedExams, &x.ActiveAttempts, &x.SubmittedAttempts, &x.PassedAttempts, &x.FailedAttempts, &x.RemedialParticipants, &x.RemedialPendingPayment)
+		(SELECT count(*)::int FROM users WHERE role='participant'),
+		(SELECT count(*)::int FROM users WHERE role='participant' AND status='active'),
+		(SELECT count(*)::int FROM users WHERE role='participant' AND status='pending_verification'),
+		(SELECT count(*)::int FROM users WHERE role='participant' AND status='suspended'),
+		(SELECT count(DISTINCT participant_id)::int FROM exam_enrollments WHERE status='active'),
+		(SELECT count(*)::int FROM users u WHERE u.role='participant' AND NOT EXISTS(SELECT 1 FROM exam_enrollments e WHERE e.participant_id=u.id AND e.status='active')),
+		(SELECT count(*)::int FROM exam_enrollments WHERE status='active'),
+		(SELECT count(*)::int FROM exams WHERE status='published'),
+		(SELECT count(*)::int FROM exam_attempts WHERE status='in_progress'),
+		(SELECT count(*)::int FROM exam_attempts WHERE status='submitted'),
+		(SELECT count(*)::int FROM exam_attempts WHERE passed IS TRUE),
+		(SELECT count(*)::int FROM exam_attempts WHERE passed IS FALSE),
+		(SELECT count(DISTINCT participant_id)::int FROM (SELECT participant_id, exam_id FROM exam_attempts GROUP BY participant_id, exam_id HAVING count(*) > 1) remedial),
+		(SELECT count(*)::int FROM exam_enrollments en WHERE en.payment_status='pending' AND EXISTS(SELECT 1 FROM exam_attempts a WHERE a.exam_id=en.exam_id AND a.participant_id=en.participant_id AND a.status='submitted' AND a.passed IS FALSE AND en.activated_at<=a.submitted_at))`).Scan(&x.TotalParticipants, &x.ActiveParticipants, &x.PendingParticipants, &x.SuspendedParticipants, &x.EnrolledParticipants, &x.NotEnrolledParticipants, &x.ActiveEnrollments, &x.PublishedExams, &x.ActiveAttempts, &x.SubmittedAttempts, &x.PassedAttempts, &x.FailedAttempts, &x.RemedialParticipants, &x.RemedialPendingPayment)
 	return x, err
 }
 

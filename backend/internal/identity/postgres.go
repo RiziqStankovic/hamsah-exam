@@ -58,8 +58,12 @@ func (s *PostgresStore) ListParticipants(ctx context.Context, filter Participant
 	page := ParticipantPage{Items: []ParticipantSummary{}, Limit: filter.Limit, Offset: filter.Offset}
 	for rows.Next() {
 		var item ParticipantSummary
-		if err := rows.Scan(&item.ID, &item.Email, &item.PasswordHash, &item.FullName, &item.Role, &item.Status, &item.PreferredLocale, &item.EmailVerifiedAt, &item.CreatedAt, &item.EnrollmentCount, &item.AttemptCount, &item.LastAttemptAt, &page.Total); err != nil {
+		var birthDate sql.NullTime
+		if err := rows.Scan(&item.ID, &item.Email, &item.PasswordHash, &item.FullName, &item.Role, &item.Status, &item.PreferredLocale, &item.PhoneNumber, &item.Gender, &birthDate, &item.Address, &item.EmailVerifiedAt, &item.CreatedAt, &item.EnrollmentCount, &item.AttemptCount, &item.LastAttemptAt, &page.Total); err != nil {
 			return page, err
+		}
+		if birthDate.Valid {
+			item.BirthDate = &birthDate.Time
 		}
 		page.Items = append(page.Items, item)
 	}
@@ -68,7 +72,11 @@ func (s *PostgresStore) ListParticipants(ctx context.Context, filter Participant
 
 func (s *PostgresStore) ParticipantByID(ctx context.Context, id string) (ParticipantDetail, error) {
 	var item ParticipantDetail
-	err := s.pool.QueryRow(ctx, `SELECT `+userColumns+`,(SELECT count(*) FROM exam_enrollments ee WHERE ee.participant_id=u.id)::int,(SELECT count(*) FROM exam_attempts ea WHERE ea.participant_id=u.id)::int,(SELECT max(ea.started_at) FROM exam_attempts ea WHERE ea.participant_id=u.id),(SELECT count(*) FROM exam_enrollments ee WHERE ee.participant_id=u.id AND ee.status='active')::int,(SELECT count(*) FROM exam_attempts ea WHERE ea.participant_id=u.id AND ea.passed IS TRUE)::int FROM users u WHERE u.id=$1 AND u.role='participant'`, id).Scan(&item.ID, &item.Email, &item.PasswordHash, &item.FullName, &item.Role, &item.Status, &item.PreferredLocale, &item.EmailVerifiedAt, &item.CreatedAt, &item.EnrollmentCount, &item.AttemptCount, &item.LastAttemptAt, &item.ActiveEnrollmentCount, &item.PassedAttemptCount)
+	var birthDate sql.NullTime
+	err := s.pool.QueryRow(ctx, `SELECT `+userColumns+`,(SELECT count(*) FROM exam_enrollments ee WHERE ee.participant_id=u.id)::int,(SELECT count(*) FROM exam_attempts ea WHERE ea.participant_id=u.id)::int,(SELECT max(ea.started_at) FROM exam_attempts ea WHERE ea.participant_id=u.id),(SELECT count(*) FROM exam_enrollments ee WHERE ee.participant_id=u.id AND ee.status='active')::int,(SELECT count(*) FROM exam_attempts ea WHERE ea.participant_id=u.id AND ea.passed IS TRUE)::int FROM users u WHERE u.id=$1 AND u.role='participant'`, id).Scan(&item.ID, &item.Email, &item.PasswordHash, &item.FullName, &item.Role, &item.Status, &item.PreferredLocale, &item.PhoneNumber, &item.Gender, &birthDate, &item.Address, &item.EmailVerifiedAt, &item.CreatedAt, &item.EnrollmentCount, &item.AttemptCount, &item.LastAttemptAt, &item.ActiveEnrollmentCount, &item.PassedAttemptCount)
+	if birthDate.Valid {
+		item.BirthDate = &birthDate.Time
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ParticipantDetail{}, ErrNotFound
 	}
@@ -88,8 +96,12 @@ func (s *PostgresStore) ListTeachers(ctx context.Context, filter ParticipantFilt
 	page := ParticipantPage{Items: []ParticipantSummary{}, Limit: filter.Limit, Offset: filter.Offset}
 	for rows.Next() {
 		var item ParticipantSummary
-		if err := rows.Scan(&item.ID, &item.Email, &item.PasswordHash, &item.FullName, &item.Role, &item.Status, &item.PreferredLocale, &item.EmailVerifiedAt, &item.CreatedAt, &item.EnrollmentCount, &item.AttemptCount, &item.LastAttemptAt, &page.Total); err != nil {
+		var birthDate sql.NullTime
+		if err := rows.Scan(&item.ID, &item.Email, &item.PasswordHash, &item.FullName, &item.Role, &item.Status, &item.PreferredLocale, &item.PhoneNumber, &item.Gender, &birthDate, &item.Address, &item.EmailVerifiedAt, &item.CreatedAt, &item.EnrollmentCount, &item.AttemptCount, &item.LastAttemptAt, &page.Total); err != nil {
 			return page, err
+		}
+		if birthDate.Valid {
+			item.BirthDate = &birthDate.Time
 		}
 		page.Items = append(page.Items, item)
 	}
