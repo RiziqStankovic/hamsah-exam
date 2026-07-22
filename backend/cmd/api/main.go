@@ -78,7 +78,7 @@ func main() {
 		teacherHandler = httpapi.NewTeacherHandler(service)
 		questionBankHandler = httpapi.NewQuestionBankHandler(questionbank.NewService(questionbank.NewPostgresStore(pool)))
 		examHandler = httpapi.NewExamHandler(exambuilder.NewService(exambuilder.NewPostgresStore(pool)))
-		engineHandler = httpapi.NewExamEngineHandler(examengine.NewService(examengine.NewPostgresStore(pool)))
+		engineHandler = httpapi.NewExamEngineHandler(examengine.NewService(examengine.NewPostgresStore(pool)), service, cfg)
 	}
 	mediaHandler := media.NewHandler(cfg.UploadDir, cfg.MaxUploadBytes)
 	router := httpapi.NewRouter(httpapi.Dependencies{Environment: cfg.AppEnv, FrontendURL: cfg.FrontendURL, PostgresReady: pool != nil, RedisReady: redisReady, Auth: authHandler, QuestionBank: questionBankHandler, Exams: examHandler, Engine: engineHandler, Participants: participantHandler, Teachers: teacherHandler, Media: mediaHandler.Upload, UploadDir: cfg.UploadDir})

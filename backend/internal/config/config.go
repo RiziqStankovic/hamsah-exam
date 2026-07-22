@@ -12,26 +12,31 @@ import (
 )
 
 type Config struct {
-	AppEnv          string
-	HTTPAddr        string
-	FrontendURL     string
-	DatabaseURL     string
-	RedisAddr       string
-	RedisPassword   string
-	RedisDB         int
-	UseRedis        bool
-	JWTSecret       string
-	AccessTokenTTL  time.Duration
-	RefreshTokenTTL time.Duration
-	OTPTTL          time.Duration
-	OTPMaxAttempts  int
-	ExposeDevOTP    bool
-	ResendAPIKey    string
-	EmailFrom       string
-	MigrationsDir   string
-	AutoMigrate     bool
-	UploadDir       string
-	MaxUploadBytes  int64
+	AppEnv               string
+	HTTPAddr             string
+	FrontendURL          string
+	DatabaseURL          string
+	RedisAddr            string
+	RedisPassword        string
+	RedisDB              int
+	UseRedis             bool
+	JWTSecret            string
+	AccessTokenTTL       time.Duration
+	RefreshTokenTTL      time.Duration
+	OTPTTL               time.Duration
+	OTPMaxAttempts       int
+	ExposeDevOTP         bool
+	ResendAPIKey         string
+	EmailFrom            string
+	MidtransServerKey    string
+	MidtransClientKey    string
+	MidtransSnapBaseURL  string
+	MidtransAPIBaseURL   string
+	MidtransIsProduction bool
+	MigrationsDir        string
+	AutoMigrate          bool
+	UploadDir            string
+	MaxUploadBytes       int64
 }
 
 func Load() (Config, error) {
@@ -68,7 +73,10 @@ func Load() (Config, error) {
 		AccessTokenTTL: accessTTL, RefreshTokenTTL: refreshTTL, OTPTTL: otpTTL,
 		OTPMaxAttempts: otpAttempts, ExposeDevOTP: value("EXPOSE_DEV_OTP", "false") == "true",
 		ResendAPIKey: os.Getenv("RESEND_API_KEY"), EmailFrom: value("EMAIL_FROM", "Hamasah Exam <exam@hamasah.id>"),
-		MigrationsDir: value("MIGRATIONS_DIR", "migrations"), AutoMigrate: value("AUTO_MIGRATE", "false") == "true",
+		MidtransServerKey: os.Getenv("MIDTRANS_SERVER_KEY"), MidtransClientKey: os.Getenv("MIDTRANS_CLIENT_KEY"),
+		MidtransSnapBaseURL: strings.TrimRight(value("MIDTRANS_SNAP_BASE_URL", ""), "/"), MidtransAPIBaseURL: strings.TrimRight(value("MIDTRANS_API_BASE_URL", ""), "/"),
+		MidtransIsProduction: value("MIDTRANS_IS_PRODUCTION", "false") == "true",
+		MigrationsDir:        value("MIGRATIONS_DIR", "migrations"), AutoMigrate: value("AUTO_MIGRATE", "false") == "true",
 		UploadDir: value("UPLOAD_DIR", "uploads"), MaxUploadBytes: maxUploadBytes,
 	}
 	if cfg.JWTSecret == "" && cfg.AppEnv != "production" {

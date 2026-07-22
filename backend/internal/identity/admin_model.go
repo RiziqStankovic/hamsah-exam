@@ -12,6 +12,9 @@ type AdminStats struct {
 	ActiveAttempts          int `json:"active_attempts"`
 	SubmittedAttempts       int `json:"submitted_attempts"`
 	PassedAttempts          int `json:"passed_attempts"`
+	FailedAttempts          int `json:"failed_attempts"`
+	RemedialParticipants    int `json:"remedial_participants"`
+	RemedialPendingPayment  int `json:"remedial_pending_payments"`
 }
 
 type RunningAttempt struct {
@@ -43,6 +46,8 @@ type ExamReportRow struct {
 	AmountCents      int64    `json:"amount_cents"`
 	CreatedByID      string   `json:"created_by_id"`
 	CreatedByName    string   `json:"created_by_name"`
+	FinalScore       *float64 `json:"final_score,omitempty"`
+	IsRemedial       bool     `json:"is_remedial"`
 }
 
 type SettingsSummary struct {

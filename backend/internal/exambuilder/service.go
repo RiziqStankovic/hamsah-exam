@@ -83,6 +83,9 @@ func prepareDefaults(input *Input) {
 	if input.Mode == "" {
 		input.Mode = ModeAnytime
 	}
+	if input.ViolationFlagThreshold <= 0 {
+		input.ViolationFlagThreshold = 3
+	}
 }
 func (s *Service) fillAuto(ctx context.Context, input *Input, actor string, all bool) error {
 	if !input.AutoSelect.Enabled {

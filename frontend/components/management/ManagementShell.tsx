@@ -2,9 +2,8 @@
 import{useEffect,useState}from"react";
 import Link from"next/link";
 import{usePathname,useRouter}from"next/navigation";
-import{AcademicCapIcon,ArrowRightStartOnRectangleIcon,ChartBarIcon,ChevronLeftIcon,ChevronRightIcon,ClipboardDocumentCheckIcon,Cog6ToothIcon,DocumentChartBarIcon,HomeIcon,RectangleStackIcon,UserGroupIcon,UsersIcon}from"@heroicons/react/24/outline";
+import{AcademicCapIcon,ArrowRightStartOnRectangleIcon,ChartBarIcon,ChevronLeftIcon,ChevronRightIcon,ClipboardDocumentCheckIcon,Cog6ToothIcon,DocumentChartBarIcon,HomeIcon,RectangleStackIcon,UserCircleIcon,UserGroupIcon,UsersIcon}from"@heroicons/react/24/outline";
 import{LanguageSwitcher}from"@/components/i18n/LanguageSwitcher";
-import{SidebarProfile}from"@/components/profile/SidebarProfile";
 import{useLocale}from"@/components/i18n/LocaleProvider";
 import{authRequest,clearSession,getSession,Session}from"@/lib/auth-api";
 
@@ -26,6 +25,7 @@ export function ManagementShell({children}:Props){
     {href:"/admin/participants",label:t("participants"),icon:UsersIcon,enabled:true,visible:true},
     {href:"/admin/monitoring",label:t("monitoring"),icon:ChartBarIcon,enabled:true,visible:true},
     {href:"/admin/reports",label:"Report Ujian",icon:DocumentChartBarIcon,enabled:true,visible:true},
+    {href:"/admin/profile",label:"Profile",icon:UserCircleIcon,enabled:true,visible:true},
     {href:"/admin/settings",label:t("settings"),icon:Cog6ToothIcon,enabled:!teacher,visible:true}
   ].filter(item=>item.visible);
   return <main className="min-h-screen bg-brand-paper text-brand-navy">
@@ -37,7 +37,6 @@ export function ManagementShell({children}:Props){
         </Link>
         {!collapsed&&<button aria-label="Collapse sidebar" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100" onClick={()=>setCollapsed(true)} type="button"><ChevronLeftIcon className="h-5 w-5 rtl:rotate-180"/></button>}
       </div>
-      <SidebarProfile collapsed={collapsed} user={session.user}/>
       <nav className="space-y-1 p-3">
         {collapsed&&<button aria-label="Extend sidebar" className="mb-2 grid h-10 w-full place-items-center rounded-lg text-slate-500 hover:bg-slate-100" onClick={()=>setCollapsed(false)} type="button"><ChevronRightIcon className="h-5 w-5 rtl:rotate-180"/></button>}
         {items.map(item=><NavEntry collapsed={collapsed} item={item} key={item.href} pathname={pathname} soon={t("comingSoon")}/>) }

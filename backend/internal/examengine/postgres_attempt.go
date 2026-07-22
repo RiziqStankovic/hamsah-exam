@@ -44,7 +44,7 @@ func (s *PostgresStore) Start(ctx context.Context, examID, user string) (Attempt
 	} else if ok && !lastPassed && !activatedAt.After(submittedAt) {
 		return AttemptDetail{}, fmt.Errorf("retake payment required")
 	}
-	a, err := scanAttempt(tx.QueryRow(ctx, `INSERT INTO exam_attempts(exam_id,participant_id,ends_at)VALUES($1,$2,now()+($3 * interval '1 minute')) RETURNING `+attemptCols, examID, user, minutes))
+	a, err := scanAttempt(tx.QueryRow(ctx, `INSERT INTO exam_attempts(exam_id,participant_id,ends_at)VALUES($1,$2,now()+($3 * interval '1 minute')) RETURNING id::text,exam_id::text,status::text,started_at,ends_at,submitted_at,score::float8,passed,(SELECT violation_flag_threshold FROM exams WHERE id=exam_id),now()`, examID, user, minutes))
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -58,7 +58,13 @@ func (s *PostgresStore) Start(ctx context.Context, examID, user string) (Attempt
 		}
 		return AttemptDetail{}, err
 	}
-	command, err := tx.Exec(ctx, `INSERT INTO attempt_questions(attempt_id,question_id,position,points,snapshot) SELECT $1,q.id,eq.position,eq.points,jsonb_build_object('stem',q.stem,'stem_image_url',q.stem_image_url,'type',q.type::text,'options',q.options,'difficulty',q.difficulty::text) FROM exam_questions eq JOIN questions q ON q.id=eq.question_id WHERE eq.exam_id=$2 ORDER BY eq.position`, a.ID, examID)
+	command, err := tx.Exec(ctx, `INSERT INTO attempt_questions(attempt_id,question_id,position,points,snapshot)
+		SELECT $1,id,row_number() OVER()::int,points,snapshot FROM(
+			SELECT q.id,eq.points,jsonb_build_object('stem',q.stem,'stem_image_url',q.stem_image_url,'type',q.type::text,'options',q.options,'difficulty',q.difficulty::text) snapshot
+			FROM exam_questions eq JOIN questions q ON q.id=eq.question_id JOIN exams e ON e.id=eq.exam_id
+			WHERE eq.exam_id=$2
+			ORDER BY CASE WHEN e.randomize_questions THEN random() ELSE eq.position::double precision END
+		) ordered_questions`, a.ID, examID)
 	if err != nil {
 		return AttemptDetail{}, err
 	}
@@ -68,7 +74,11 @@ func (s *PostgresStore) Start(ctx context.Context, examID, user string) (Attempt
 	if err = tx.Commit(ctx); err != nil {
 		return AttemptDetail{}, err
 	}
-	return s.GetAttempt(ctx, a.ID, user)
+	detail, err := s.GetAttempt(ctx, a.ID, user)
+	if err != nil {
+		return AttemptDetail{}, err
+	}
+	return detail, nil
 }
 
 func (s *PostgresStore) activeAttempt(ctx context.Context, examID, user string) (string, bool, error) {
@@ -91,7 +101,7 @@ func (s *PostgresStore) lastSubmittedAttempt(ctx context.Context, examID, user s
 }
 
 func (s *PostgresStore) GetAttempt(ctx context.Context, id, user string) (AttemptDetail, error) {
-	a, err := scanAttempt(s.pool.QueryRow(ctx, `SELECT `+attemptCols+` FROM exam_attempts WHERE id=$1 AND participant_id=$2`, id, user))
+	a, err := scanAttempt(s.pool.QueryRow(ctx, `SELECT `+attemptCols+` FROM exam_attempts a JOIN exams e ON e.id=a.exam_id WHERE a.id=$1 AND a.participant_id=$2`, id, user))
 	if err != nil {
 		return AttemptDetail{}, err
 	}

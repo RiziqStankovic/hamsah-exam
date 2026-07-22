@@ -44,7 +44,7 @@ func (s *PostgresStore) List(ctx context.Context, f Filter) (Page, error) {
 	page := Page{Items: []Exam{}, Limit: f.Limit, Offset: f.Offset}
 	for rows.Next() {
 		var e Exam
-		if err := rows.Scan(&e.ID, &e.TitleAR, &e.TitleEN, &e.TitleID, &e.Description, &e.CoverImageURL, &e.DurationMinutes, &e.PassingGrade, &e.PriceCents, &e.ParticipantQuota, &e.Mode, &e.ScheduledStartAt, &e.ScheduledEndAt, &e.Status, &e.RandomizeQuestions, &e.RandomizeOptions, &e.QuestionCount, &e.CreatedBy, &e.UpdatedBy, &e.SourceExamID, &e.CreatedAt, &e.UpdatedAt, &e.ArchivedAt, &page.Total); err != nil {
+		if err := rows.Scan(&e.ID, &e.TitleAR, &e.TitleEN, &e.TitleID, &e.Description, &e.CoverImageURL, &e.DurationMinutes, &e.PassingGrade, &e.PriceCents, &e.ParticipantQuota, &e.Mode, &e.ScheduledStartAt, &e.ScheduledEndAt, &e.Status, &e.RandomizeQuestions, &e.RandomizeOptions, &e.ViolationFlagThreshold, &e.QuestionCount, &e.CreatedBy, &e.UpdatedBy, &e.SourceExamID, &e.CreatedAt, &e.UpdatedAt, &e.ArchivedAt, &page.Total); err != nil {
 			return Page{}, err
 		}
 		page.Items = append(page.Items, e)
@@ -57,7 +57,7 @@ func (s *PostgresStore) Duplicate(ctx context.Context, id, actor string, all boo
 		return Exam{}, err
 	}
 	defer tx.Rollback(ctx)
-	exam, err := scanExam(tx.QueryRow(ctx, `INSERT INTO exams(title_ar,title_en,title_id,description,cover_image_url,duration_minutes,passing_grade,price_cents,participant_quota,mode,scheduled_start_at,scheduled_end_at,status,randomize_questions,randomize_options,created_by,updated_by,source_exam_id) SELECT title_ar||' (Copy)',title_en,title_id,description,cover_image_url,duration_minutes,passing_grade,price_cents,participant_quota,mode,scheduled_start_at,scheduled_end_at,'draft',randomize_questions,randomize_options,$2,$2,id FROM exams WHERE id=$1 AND($3 OR created_by=$2) RETURNING `+examReturnCols, id, actor, all))
+	exam, err := scanExam(tx.QueryRow(ctx, `INSERT INTO exams(title_ar,title_en,title_id,description,cover_image_url,duration_minutes,passing_grade,price_cents,participant_quota,mode,scheduled_start_at,scheduled_end_at,status,randomize_questions,randomize_options,violation_flag_threshold,created_by,updated_by,source_exam_id) SELECT title_ar||' (Copy)',title_en,title_id,description,cover_image_url,duration_minutes,passing_grade,price_cents,participant_quota,mode,scheduled_start_at,scheduled_end_at,'draft',randomize_questions,randomize_options,violation_flag_threshold,$2,$2,id FROM exams WHERE id=$1 AND($3 OR created_by=$2) RETURNING `+examReturnCols, id, actor, all))
 	if err != nil {
 		return Exam{}, err
 	}

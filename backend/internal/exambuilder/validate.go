@@ -20,6 +20,9 @@ func Validate(input Input) error {
 	if input.PriceCents < 0 {
 		return errors.New("price_cents must not be negative")
 	}
+	if input.ViolationFlagThreshold <= 0 {
+		return errors.New("violation_flag_threshold must be greater than zero")
+	}
 	if input.ParticipantQuota != nil && *input.ParticipantQuota <= 0 {
 		return errors.New("participant_quota must be greater than zero")
 	}

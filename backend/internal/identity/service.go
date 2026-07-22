@@ -205,6 +205,48 @@ func (s *Service) Logout(ctx context.Context, raw string) error {
 func (s *Service) User(ctx context.Context, id string) (User, error) {
 	return s.store.UserByID(ctx, id)
 }
+func (s *Service) UpdateProfile(ctx context.Context, id string, input ProfileInput) (User, error) {
+	input.FullName = strings.TrimSpace(input.FullName)
+	input.PhoneNumber = strings.TrimSpace(input.PhoneNumber)
+	input.Gender = strings.TrimSpace(input.Gender)
+	input.BirthDate = strings.TrimSpace(input.BirthDate)
+	input.Address = strings.TrimSpace(input.Address)
+	if len(input.FullName) < 2 || len(input.FullName) > 120 {
+		return User{}, fmt.Errorf("full name must contain 2 to 120 characters")
+	}
+	if input.Gender != "" && input.Gender != "male" && input.Gender != "female" {
+		return User{}, fmt.Errorf("invalid gender")
+	}
+	if input.BirthDate != "" {
+		if _, err := time.Parse("2006-01-02", input.BirthDate); err != nil {
+			return User{}, fmt.Errorf("invalid birth date")
+		}
+	}
+	if input.Address != "" && (len(input.Address) < 5 || len(input.Address) > 500) {
+		return User{}, fmt.Errorf("address must contain 5 to 500 characters")
+	}
+	return s.store.UpdateProfile(ctx, id, input)
+}
+func (s *Service) ChangePassword(ctx context.Context, id, currentPassword, newPassword string) error {
+	if len(newPassword) < 8 || len(newPassword) > 72 {
+		return fmt.Errorf("password must contain 8 to 72 characters")
+	}
+	user, err := s.store.UserByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(currentPassword)) != nil {
+		return ErrInvalidCredentials
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	if err = s.store.UpdatePassword(ctx, id, string(hash)); err != nil {
+		return err
+	}
+	return s.store.RevokeAllUserTokens(ctx, id)
+}
 func (s *Service) ListParticipants(ctx context.Context, filter ParticipantFilter) (ParticipantPage, error) {
 	filter.Search = strings.TrimSpace(filter.Search)
 	if filter.Status != "" && filter.Status != "pending_verification" && filter.Status != "active" && filter.Status != "suspended" {

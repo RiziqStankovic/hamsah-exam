@@ -170,6 +170,40 @@ func (h *AuthHandler) Me(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, user)
 }
+func (h *AuthHandler) UpdateMe(c *gin.Context) {
+	var body struct {
+		FullName    string `json:"full_name" binding:"required"`
+		PhoneNumber string `json:"phone_number"`
+		Gender      string `json:"gender"`
+		BirthDate   string `json:"birth_date"`
+		Address     string `json:"address"`
+	}
+	if c.ShouldBindJSON(&body) != nil {
+		problem(c, http.StatusBadRequest, "invalid_request", "Data profil tidak lengkap.")
+		return
+	}
+	user, err := h.service.UpdateProfile(c, mustClaims(c).UserID, identity.ProfileInput{FullName: body.FullName, PhoneNumber: body.PhoneNumber, Gender: body.Gender, BirthDate: body.BirthDate, Address: body.Address})
+	if err != nil {
+		handleAuthError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, user)
+}
+func (h *AuthHandler) ChangePassword(c *gin.Context) {
+	var body struct {
+		CurrentPassword string `json:"current_password" binding:"required"`
+		NewPassword     string `json:"new_password" binding:"required"`
+	}
+	if c.ShouldBindJSON(&body) != nil {
+		problem(c, http.StatusBadRequest, "invalid_request", "Password lama dan password baru wajib diisi.")
+		return
+	}
+	if err := h.service.ChangePassword(c, mustClaims(c).UserID, body.CurrentPassword, body.NewPassword); err != nil {
+		handleAuthError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Password berhasil diperbarui. Silakan login ulang."})
+}
 
 func (h *AuthHandler) RequireAuth() gin.HandlerFunc {
 	return func(c *gin.Context) {

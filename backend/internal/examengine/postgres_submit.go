@@ -3,6 +3,7 @@ package examengine
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 )
 
 type saved map[string]json.RawMessage
@@ -35,7 +36,16 @@ func (s *PostgresStore) Submit(ctx context.Context, id, user string) (Attempt, e
 	}
 	passed := false
 	_ = s.pool.QueryRow(ctx, `SELECT $2 >= passing_grade FROM exams WHERE id=$1`, detail.Attempt.ExamID, pct).Scan(&passed)
-	return scanAttempt(s.pool.QueryRow(ctx, `UPDATE exam_attempts SET status='submitted',submitted_at=now(),score=$3,passed=$4 WHERE id=$1 AND participant_id=$2 AND status='in_progress' RETURNING `+attemptCols, id, user, pct, passed))
+	attempt, err := scanAttempt(s.pool.QueryRow(ctx, `UPDATE exam_attempts a SET status='submitted',submitted_at=now(),score=$3,passed=$4 FROM exams e WHERE a.id=$1 AND a.participant_id=$2 AND a.status='in_progress' AND e.id=a.exam_id RETURNING `+attemptCols, id, user, pct, passed))
+	if err != nil {
+		return Attempt{}, err
+	}
+	if passed {
+		if _, certErr := s.EnsureCertificateForAttempt(ctx, attempt.ID); certErr != nil {
+			slog.WarnContext(ctx, "failed to issue certificate", "attempt_id", attempt.ID, "error", certErr)
+		}
+	}
+	return attempt, nil
 }
 
 func isCorrect(snapshot, answer json.RawMessage) bool {

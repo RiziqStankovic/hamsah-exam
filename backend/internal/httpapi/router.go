@@ -50,6 +50,8 @@ func NewRouter(deps Dependencies) *gin.Engine {
 	})
 	if deps.Engine != nil {
 		v1.GET("/public/exams", deps.Engine.PublicCatalog)
+		v1.GET("/certificates/verify/:certificateNo", deps.Engine.PublicCertificate)
+		v1.POST("/payments/midtrans/notification", deps.Engine.MidtransNotification)
 	}
 	if deps.Auth != nil {
 		auth := v1.Group("/auth")
@@ -62,12 +64,18 @@ func NewRouter(deps Dependencies) *gin.Engine {
 		auth.POST("/refresh", deps.Auth.Refresh)
 		auth.POST("/logout", deps.Auth.Logout)
 		auth.GET("/me", deps.Auth.RequireAuth(), deps.Auth.Me)
+		auth.PATCH("/me", deps.Auth.RequireAuth(), deps.Auth.UpdateMe)
+		auth.POST("/change-password", deps.Auth.RequireAuth(), deps.Auth.ChangePassword)
 		admin := v1.Group("/admin", deps.Auth.RequireAuth(), deps.Auth.RequireRoles(identity.RoleSuperAdmin, identity.RoleAdmin, identity.RoleProctor, identity.RoleTeacher))
 		admin.GET("/access-check", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"allowed": true}) })
 		if deps.Participants != nil {
 			admin.GET("/stats", deps.Participants.Stats)
 			admin.GET("/monitoring/running-attempts", deps.Participants.RunningAttempts)
 			admin.GET("/reports/exam-attempts", deps.Participants.ExamReports)
+			if deps.Engine != nil {
+				admin.GET("/reports/violations", deps.Engine.ViolationReports)
+				admin.GET("/certificates", deps.Engine.AdminCertificates)
+			}
 			admin.GET("/settings", deps.Participants.Settings)
 			admin.GET("/participants", deps.Participants.List)
 			admin.GET("/participants/:id", deps.Participants.Get)
@@ -111,9 +119,13 @@ func NewRouter(deps Dependencies) *gin.Engine {
 			portal.GET("/exams", deps.Engine.Catalog)
 			portal.GET("/history", deps.Engine.History)
 			portal.POST("/exams/:id/enroll", deps.Engine.Enroll)
+			portal.GET("/payments/:orderID/status", deps.Engine.PaymentStatus)
+			portal.GET("/certificates", deps.Engine.Certificates)
+			portal.GET("/certificates/:id/pdf", deps.Engine.DownloadCertificatePDF)
 			portal.POST("/exams/:id/start", deps.Engine.Start)
 			portal.GET("/attempts/:id", deps.Engine.GetAttempt)
 			portal.PATCH("/attempts/:id/answers", deps.Engine.SaveAnswers)
+			portal.POST("/attempts/:id/violations", deps.Engine.LogViolation)
 			portal.POST("/attempts/:id/submit", deps.Engine.Submit)
 		}
 		if deps.Media != nil {
