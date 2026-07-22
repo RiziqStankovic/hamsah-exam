@@ -5,6 +5,7 @@ CREATE TABLE auth_otps (
   attempts integer NOT NULL DEFAULT 0,
   max_attempts integer NOT NULL,
   expires_at timestamptz NOT NULL,
+  locked_until timestamptz,
   last_sent_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (purpose, user_id),
   CONSTRAINT auth_otps_attempts_valid CHECK (attempts >= 0 AND max_attempts > 0)

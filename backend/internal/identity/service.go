@@ -62,7 +62,7 @@ func (s *Service) Register(ctx context.Context, email, password, fullName, local
 	}
 	user, err := s.store.CreateUser(ctx, email, string(hash), fullName, locale, profile)
 	if err != nil {
-		return User{}, "", err
+		return user, "", err
 	}
 	code, err := s.issueOTP(ctx, "verify_email", user.ID)
 	if err != nil {
@@ -134,15 +134,28 @@ func (s *Service) ResetPassword(ctx context.Context, email, code, newPassword st
 	return s.store.RevokeAllUserTokens(ctx, user.ID)
 }
 
-func (s *Service) VerifyEmail(ctx context.Context, email, code string) (User, error) {
+type VerificationSession struct {
+	Session
+	Message string `json:"message"`
+}
+
+func (s *Service) VerifyEmail(ctx context.Context, email, code, userAgent, ip string) (VerificationSession, error) {
 	user, err := s.store.UserByEmail(ctx, strings.ToLower(strings.TrimSpace(email)))
 	if err != nil {
-		return User{}, ErrInvalidOTP
+		return VerificationSession{}, ErrInvalidOTP
 	}
 	if err := s.otps.Consume(ctx, "verify_email", user.ID, Hash(strings.TrimSpace(code))); err != nil {
-		return User{}, err
+		return VerificationSession{}, err
 	}
-	return s.store.VerifyEmail(ctx, user.ID)
+	user, err = s.store.VerifyEmail(ctx, user.ID)
+	if err != nil {
+		return VerificationSession{}, err
+	}
+	session, err := s.newSession(ctx, user, userAgent, ip)
+	if err != nil {
+		return VerificationSession{}, err
+	}
+	return VerificationSession{Session: session, Message: "Email berhasil diverifikasi. Anda sudah login."}, nil
 }
 
 func (s *Service) Login(ctx context.Context, email, password, userAgent, ip string) (Session, error) {

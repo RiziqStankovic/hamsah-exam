@@ -45,6 +45,10 @@ func (s *PostgresStore) UserByID(ctx context.Context, id string) (User, error) {
 	return scanUser(s.pool.QueryRow(ctx, `SELECT `+userColumns+` FROM users WHERE id=$1`, id))
 }
 
+func (s *PostgresStore) UpdateProfile(ctx context.Context, id string, input ProfileInput) (User, error) {
+	return scanUser(s.pool.QueryRow(ctx, `UPDATE users SET full_name=$2, phone_number=NULLIF($3,''), gender=NULLIF($4,''), birth_date=NULLIF($5,'')::date, address=NULLIF($6,''), updated_at=now() WHERE id=$1 RETURNING `+userColumns, id, input.FullName, input.PhoneNumber, input.Gender, input.BirthDate, input.Address))
+}
+
 func (s *PostgresStore) ListParticipants(ctx context.Context, filter ParticipantFilter) (ParticipantPage, error) {
 	rows, err := s.pool.Query(ctx, `SELECT `+userColumns+`,(SELECT count(*) FROM exam_enrollments ee WHERE ee.participant_id=u.id)::int,(SELECT count(*) FROM exam_attempts ea WHERE ea.participant_id=u.id)::int,(SELECT max(ea.started_at) FROM exam_attempts ea WHERE ea.participant_id=u.id),count(*)OVER() FROM users u WHERE u.role='participant' AND($1='' OR u.full_name ILIKE '%'||$1||'%' OR u.email ILIKE '%'||$1||'%') AND($2='' OR u.status::text=$2) ORDER BY u.created_at DESC LIMIT $3 OFFSET $4`, filter.Search, filter.Status, filter.Limit, filter.Offset)
 	if err != nil {

@@ -55,12 +55,12 @@ func (h *AuthHandler) VerifyEmail(c *gin.Context) {
 		problem(c, http.StatusBadRequest, "invalid_request", "Email dan kode enam digit wajib diisi.")
 		return
 	}
-	user, err := h.service.VerifyEmail(c, body.Email, body.Code)
+	session, err := h.service.VerifyEmail(c, body.Email, body.Code, c.Request.UserAgent(), c.ClientIP())
 	if err != nil {
 		handleAuthError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"user": user})
+	c.JSON(http.StatusOK, session)
 }
 func (h *AuthHandler) ResendVerification(c *gin.Context) {
 	var body struct {
@@ -222,12 +222,14 @@ func handleAuthError(c *gin.Context, err error) {
 		problem(c, http.StatusForbidden, "email_unverified", "Email belum diverifikasi.")
 	case errors.Is(err, identity.ErrAccountSuspended):
 		problem(c, http.StatusForbidden, "account_suspended", "Akun sedang dinonaktifkan.")
-	case errors.Is(err, identity.ErrInvalidOTP), errors.Is(err, identity.ErrOTPAttemptsExceeded):
+	case errors.Is(err, identity.ErrOTPAttemptsExceeded):
+		problem(c, http.StatusTooManyRequests, "otp_attempts_exceeded", "Kode OTP salah 5 kali. Silakan tunggu 1 jam sebelum mencoba lagi.")
+	case errors.Is(err, identity.ErrInvalidOTP):
 		problem(c, http.StatusBadRequest, "invalid_otp", "Kode OTP salah atau kedaluwarsa.")
 	case errors.Is(err, identity.ErrInvalidToken):
 		problem(c, http.StatusUnauthorized, "invalid_token", "Token tidak valid atau kedaluwarsa.")
 	case errors.Is(err, identity.ErrOTPRateLimited):
-		problem(c, http.StatusTooManyRequests, "otp_rate_limited", "Tunggu satu menit sebelum meminta kode baru.")
+		problem(c, http.StatusTooManyRequests, "otp_rate_limited", "Tunggu 1 menit sebelum meminta kode baru, atau 1 jam jika percobaan OTP sudah habis.")
 	case errors.Is(err, identity.ErrNotFound):
 		problem(c, http.StatusNotFound, "not_found", "Data tidak ditemukan.")
 	default:

@@ -25,10 +25,19 @@ type RegistrationProfile struct {
 	Address     string
 }
 
+type ProfileInput struct {
+	FullName    string
+	PhoneNumber string
+	Gender      string
+	BirthDate   string
+	Address     string
+}
+
 type Store interface {
 	CreateUser(ctx context.Context, email, passwordHash, fullName, locale string, profile RegistrationProfile) (User, error)
 	UserByEmail(ctx context.Context, email string) (User, error)
 	UserByID(ctx context.Context, id string) (User, error)
+	UpdateProfile(ctx context.Context, id string, input ProfileInput) (User, error)
 	ListParticipants(ctx context.Context, filter ParticipantFilter) (ParticipantPage, error)
 	ParticipantByID(ctx context.Context, id string) (ParticipantDetail, error)
 	UpdateUserStatus(ctx context.Context, id, status string) (User, error)
